@@ -1,0 +1,317 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Cobra MVP</title>
+<style>
+  :root{
+    --bg:#eef1f6; --ink:#0f172a; --sub:#64748b; --card:#ffffff; --line:#e2e8f0;
+    --blue:#2563eb; --blue-soft:#eff4ff; --green:#16a34a; --green-soft:#ecfdf3;
+    --amber:#b45309; --amber-soft:#fff7e6; --red:#dc2626; --red-soft:#fef2f2;
+    --shadow:0 10px 30px rgba(15,23,42,0.08);
+  }
+  *{box-sizing:border-box;}
+  body{margin:0; font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif; background:var(--bg); color:var(--ink); min-height:100vh;}
+  .wrap{max-width:420px; margin:0 auto; min-height:100vh; background:var(--card); box-shadow:var(--shadow); display:flex; flex-direction:column;}
+  .brand{display:flex; align-items:center; gap:10px; padding:18px 20px 6px;}
+  .brand svg{width:30px;height:30px;flex-shrink:0;}
+  .brand span{font-weight:700; font-size:1rem;}
+  .badge-live{font-size:0.62rem; font-weight:700; padding:3px 8px; border-radius:999px; margin-left:auto;}
+  .badge-live.on{background:var(--green-soft); color:var(--green);}
+  .badge-live.off{background:var(--amber-soft); color:var(--amber);}
+
+  .screen{padding:14px 20px 90px; flex:1;}
+  h1{font-size:1.2rem; margin:6px 0 4px;}
+  p.sub{color:var(--sub); font-size:0.85rem; line-height:1.5; margin:0 0 18px;}
+
+  .field{margin-bottom:12px;}
+  .field label{display:block; font-size:0.72rem; font-weight:700; color:var(--sub); margin-bottom:5px;}
+  .field input{width:100%; border:1px solid var(--line); border-radius:10px; padding:11px 12px; font-size:0.9rem; font-family:inherit; background:var(--bg); color:var(--ink);}
+  .field input:focus{outline:2px solid var(--blue); outline-offset:1px;}
+  .btn{width:100%; background:var(--blue); color:#fff; border:none; border-radius:12px; padding:13px; font-size:0.88rem; font-weight:700; cursor:pointer; font-family:inherit;}
+  .btn:disabled{opacity:0.6; cursor:default;}
+  .linkbtn{background:none; border:none; color:var(--blue); font-size:0.82rem; font-weight:600; cursor:pointer; padding:10px 0; width:100%; font-family:inherit;}
+  .error{background:var(--red-soft); color:var(--red); font-size:0.78rem; padding:9px 12px; border-radius:10px; margin-bottom:12px; display:none;}
+  .error.show{display:block;}
+
+  .app-header{padding:6px 20px 14px; border-bottom:1px solid var(--line);}
+  .row1{display:flex; align-items:center; justify-content:space-between;}
+  .greet{font-size:0.72rem; color:var(--sub);}
+  .name{font-size:1rem; font-weight:700;}
+  .logout{background:none; border:none; color:var(--sub); font-size:0.72rem; cursor:pointer; text-decoration:underline; font-family:inherit;}
+  .stats{display:grid; grid-template-columns:1fr 1fr; gap:10px; margin-top:14px;}
+  .stat{background:var(--bg); border-radius:12px; padding:10px 12px;}
+  .stat .lbl{font-size:0.65rem; color:var(--sub); text-transform:uppercase; letter-spacing:0.03em;}
+  .stat .val{font-size:1.05rem; font-weight:700; margin-top:2px;}
+  .stat.pend .val{color:var(--amber);}
+  .stat.paid .val{color:var(--green);}
+
+  .content{padding:14px 20px 100px;}
+  .invoice-card{border:1px solid var(--line); border-radius:14px; padding:12px 14px; margin-bottom:10px;}
+  .invoice-card .top{display:flex; justify-content:space-between; align-items:flex-start; gap:10px;}
+  .client{font-weight:700; font-size:0.88rem;}
+  .meta{font-size:0.72rem; color:var(--sub); margin-top:2px;}
+  .amount{font-weight:700; font-size:0.9rem; text-align:right;}
+  .badge{display:inline-block; font-size:0.63rem; font-weight:700; padding:3px 9px; border-radius:999px; margin-top:4px;}
+  .badge.pendiente{background:var(--amber-soft); color:var(--amber);}
+  .badge.pagada{background:var(--green-soft); color:var(--green);}
+  .badge.no_conectado{background:var(--red-soft); color:var(--red);}
+  .badge.timbrada{background:var(--green-soft); color:var(--green);}
+  .link-row{display:flex; gap:8px; margin-top:10px;}
+  .link-row a, .link-row button{flex:1; text-align:center; font-size:0.75rem; font-weight:700; border-radius:9px; padding:8px; text-decoration:none; font-family:inherit; cursor:pointer; border:1px solid var(--line); background:var(--bg); color:var(--ink);}
+  .fac-note{font-size:0.68rem; color:var(--sub); margin-top:8px; line-height:1.4;}
+
+  .calc{background:var(--blue-soft); border-radius:12px; padding:12px 14px; margin:6px 0 14px;}
+  .calc .r{display:flex; justify-content:space-between; font-size:0.8rem; color:var(--sub); padding:2px 0;}
+  .calc .r.total{font-weight:700; color:var(--ink); font-size:0.92rem; border-top:1px dashed #c7d7fb; margin-top:6px; padding-top:8px;}
+
+  .empty{text-align:center; color:var(--sub); font-size:0.82rem; padding:40px 10px;}
+
+  .tabbar{position:fixed; bottom:0; left:50%; transform:translateX(-50%); width:100%; max-width:420px; display:flex; border-top:1px solid var(--line); padding:8px 10px 14px; background:var(--card);}
+  .tabbtn{flex:1; text-align:center; background:none; border:none; font-family:inherit; cursor:pointer; padding:6px 4px; color:var(--sub); display:flex; flex-direction:column; align-items:center; gap:3px; font-size:0.63rem; font-weight:600;}
+  .tabbtn svg{width:20px;height:20px;}
+  .tabbtn.active{color:var(--blue);}
+
+  .toast{position:fixed; left:50%; bottom:78px; transform:translateX(-50%) translateY(10px); background:var(--ink); color:#fff; font-size:0.75rem; padding:9px 16px; border-radius:999px; opacity:0; pointer-events:none; transition:all 0.25s ease; white-space:nowrap; z-index:20;}
+  .toast.show{opacity:1; transform:translateX(-50%) translateY(0);}
+  .hide{display:none !important;}
+</style>
+</head>
+<body>
+
+<div class="wrap">
+  <div class="brand">
+    <svg viewBox="0 0 40 40" fill="none"><rect width="40" height="40" rx="11" fill="#2563eb"/><path d="M13 11h14a1 1 0 0 1 1 1v17l-3-2-3 2-3-2-3 2-3-2-1 0-1-2V12a1 1 0 0 1 1-1z" fill="#fff" opacity="0.95"/><path d="M16 17h8M16 21h8M16 25h5" stroke="#2563eb" stroke-width="1.4" stroke-linecap="round"/></svg>
+    <span>Cobra MVP</span>
+    <span class="badge-live" id="liveBadge">revisando...</span>
+  </div>
+
+  <div id="authScreen" class="screen">
+    <h1 id="authTitle">Entra a tu cuenta</h1>
+    <p class="sub" id="authSub">Esto pega contra un servidor real: guarda tu contrasena con hash, y te da una sesion de verdad.</p>
+    <div class="error" id="authError"></div>
+
+    <div id="registerFields" class="hide">
+      <div class="field"><label>Nombre del negocio</label><input id="regBusiness" placeholder="Comercial Rivas SA"></div>
+    </div>
+    <div class="field"><label>Email</label><input id="authEmail" type="email" placeholder="tu@negocio.com"></div>
+    <div class="field"><label>Contrasena</label><input id="authPassword" type="password" placeholder="Minimo 6 caracteres"></div>
+
+    <button class="btn" id="authSubmit">Entrar</button>
+    <button class="linkbtn" id="authToggle">No tengo cuenta, quiero crear una</button>
+  </div>
+
+  <div id="appScreen" class="hide" style="display:flex; flex-direction:column; flex:1;">
+    <div class="app-header">
+      <div class="row1">
+        <div>
+          <div class="greet">Hola de nuevo</div>
+          <div class="name" id="userName">-</div>
+        </div>
+        <button class="logout" id="logoutBtn">salir</button>
+      </div>
+      <div class="stats">
+        <div class="stat pend"><div class="lbl">Por cobrar</div><div class="val" id="statPend">$0</div></div>
+        <div class="stat paid"><div class="lbl">Cobrado</div><div class="val" id="statPaid">$0</div></div>
+      </div>
+    </div>
+
+    <div class="content" id="content"></div>
+    <div class="toast" id="toast"></div>
+
+    <div class="tabbar">
+      <button class="tabbtn active" data-tab="facturas">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="5" y="3" width="14" height="18" rx="2"/><path d="M8 8h8M8 12h8M8 16h5"/></svg>
+        Facturas
+      </button>
+      <button class="tabbtn" data-tab="nueva">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="12" cy="12" r="9"/><path d="M12 8v8M8 12h8"/></svg>
+        Nueva
+      </button>
+    </div>
+  </div>
+</div>
+
+<script>
+const API = "";
+let token = localStorage.getItem("cobra_token");
+let user = JSON.parse(localStorage.getItem("cobra_user") || "null");
+let invoices = [];
+let activeTab = "facturas";
+let mode = "login";
+
+function money(n){ return "$" + Number(n).toLocaleString("es-MX", {minimumFractionDigits:0, maximumFractionDigits:0}); }
+function showToast(msg){ const t=document.getElementById("toast"); t.textContent=msg; t.classList.add("show"); setTimeout(()=>t.classList.remove("show"), 2200); }
+
+async function api(path, opts = {}){
+  const headers = Object.assign({"Content-Type":"application/json"}, opts.headers || {});
+  if(token) headers.Authorization = "Bearer " + token;
+  const res = await fetch(API + path, Object.assign({}, opts, {headers}));
+  const body = await res.json().catch(()=>({}));
+  if(!res.ok) throw new Error(body.error || "Error de servidor");
+  return body;
+}
+
+async function checkStatus(){
+  try{
+    const s = await api("/api/status");
+    const b = document.getElementById("liveBadge");
+    b.textContent = s.facturama_conectado ? "Facturama conectado" : "Facturama sin conectar";
+    b.className = "badge-live " + (s.facturama_conectado ? "on" : "off");
+  }catch(e){}
+}
+
+document.getElementById("authToggle").addEventListener("click", () => {
+  mode = mode === "login" ? "register" : "login";
+  document.getElementById("registerFields").classList.toggle("hide", mode === "login");
+  document.getElementById("authTitle").textContent = mode === "login" ? "Entra a tu cuenta" : "Crea tu cuenta";
+  document.getElementById("authSubmit").textContent = mode === "login" ? "Entrar" : "Crear cuenta";
+  document.getElementById("authToggle").textContent = mode === "login" ? "No tengo cuenta, quiero crear una" : "Ya tengo cuenta, entrar";
+  document.getElementById("authError").classList.remove("show");
+});
+
+document.getElementById("authSubmit").addEventListener("click", async () => {
+  const email = document.getElementById("authEmail").value.trim();
+  const password = document.getElementById("authPassword").value;
+  const business_name = document.getElementById("regBusiness").value.trim();
+  const errBox = document.getElementById("authError");
+  errBox.classList.remove("show");
+
+  try{
+    const body = mode === "login"
+      ? await api("/api/auth/login", {method:"POST", body: JSON.stringify({email, password})})
+      : await api("/api/auth/register", {method:"POST", body: JSON.stringify({email, password, business_name})});
+    token = body.token; user = body.user;
+    localStorage.setItem("cobra_token", token);
+    localStorage.setItem("cobra_user", JSON.stringify(user));
+    enterApp();
+  }catch(e){
+    errBox.textContent = e.message;
+    errBox.classList.add("show");
+  }
+});
+
+document.getElementById("logoutBtn").addEventListener("click", () => {
+  localStorage.removeItem("cobra_token");
+  localStorage.removeItem("cobra_user");
+  token = null; user = null;
+  document.getElementById("appScreen").classList.add("hide");
+  document.getElementById("authScreen").classList.remove("hide");
+});
+
+document.querySelectorAll(".tabbtn").forEach(b => b.addEventListener("click", () => {
+  activeTab = b.dataset.tab;
+  document.querySelectorAll(".tabbtn").forEach(x=>x.classList.toggle("active", x===b));
+  render();
+}));
+
+function enterApp(){
+  document.getElementById("authScreen").classList.add("hide");
+  document.getElementById("appScreen").classList.remove("hide");
+  document.getElementById("userName").textContent = user.business_name;
+  loadInvoices();
+}
+
+async function loadInvoices(){
+  try{
+    const body = await api("/api/invoices");
+    invoices = body.invoices;
+    render();
+  }catch(e){
+    showToast(e.message);
+  }
+}
+
+function renderStats(){
+  const pend = invoices.filter(i=>i.status==="pendiente").reduce((s,i)=>s+i.total,0);
+  const paid = invoices.filter(i=>i.status==="pagada").reduce((s,i)=>s+i.total,0);
+  document.getElementById("statPend").textContent = money(pend);
+  document.getElementById("statPaid").textContent = money(paid);
+}
+
+function render(){
+  renderStats();
+  const c = document.getElementById("content");
+  if(activeTab === "facturas"){
+    if(invoices.length === 0){ c.innerHTML = '<div class="empty">Todavia no creaste ninguna factura.</div>'; return; }
+    c.innerHTML = invoices.map(inv => `
+      <div class="invoice-card">
+        <div class="top">
+          <div>
+            <div class="client">${inv.client_name}</div>
+            <div class="meta">${inv.concept} · Folio ${inv.folio || "-"}</div>
+          </div>
+          <div>
+            <div class="amount">${money(inv.total)}</div>
+            <div class="badge ${inv.status}">${inv.status === "pagada" ? "Pagada" : "Pendiente"}</div>
+          </div>
+        </div>
+        <div class="fac-note">
+          Facturama: <span class="badge ${inv.facturama_status}">${inv.facturama_status}</span>
+          ${inv.facturama_uuid ? " · UUID " + inv.facturama_uuid : ""}
+        </div>
+        <div class="link-row">
+          <a href="${inv.payment_link}" target="_blank">Ver link de pago</a>
+          <button onclick="copyLink('${inv.payment_link}')">Copiar link</button>
+        </div>
+      </div>
+    `).join("");
+  }
+  else if(activeTab === "nueva"){
+    c.innerHTML = `
+      <div class="field"><label>Cliente</label><input id="fClient" placeholder="Nombre de la empresa"></div>
+      <div class="field"><label>RFC del cliente (opcional)</label><input id="fRfc" placeholder="XAXX010101000"></div>
+      <div class="field"><label>Concepto</label><input id="fConcept" placeholder="Ej: Servicio de diseno"></div>
+      <div class="field"><label>Monto (antes de IVA)</label><input type="number" id="fAmount" oninput="updateCalc()" placeholder="0"></div>
+      <div class="calc">
+        <div class="r"><span>Subtotal</span><span id="cSub">$0</span></div>
+        <div class="r"><span>IVA (16%)</span><span id="cIva">$0</span></div>
+        <div class="r total"><span>Total a cobrar</span><span id="cTotal">$0</span></div>
+      </div>
+      <button class="btn" id="createBtn" onclick="createInvoice()">Generar factura y link de pago</button>
+    `;
+  }
+}
+
+function updateCalc(){
+  const amt = parseFloat(document.getElementById("fAmount").value) || 0;
+  const iva = amt * 0.16;
+  document.getElementById("cSub").textContent = money(amt);
+  document.getElementById("cIva").textContent = money(iva);
+  document.getElementById("cTotal").textContent = money(amt + iva);
+}
+
+function copyLink(url){
+  navigator.clipboard.writeText(url).then(()=> showToast("Link copiado"));
+}
+
+async function createInvoice(){
+  const client_name = document.getElementById("fClient").value.trim();
+  const client_rfc = document.getElementById("fRfc").value.trim();
+  const concept = document.getElementById("fConcept").value.trim();
+  const amount = parseFloat(document.getElementById("fAmount").value) || 0;
+  const btn = document.getElementById("createBtn");
+
+  if(!client_name || !amount){ showToast("Falta el cliente o el monto"); return; }
+
+  btn.disabled = true;
+  btn.textContent = "Timbrando con Facturama...";
+  try{
+    const body = await api("/api/invoices", {method:"POST", body: JSON.stringify({client_name, client_rfc, concept, amount})});
+    showToast(body.facturama_message || "Factura creada");
+    await loadInvoices();
+    document.querySelector('.tabbtn[data-tab="facturas"]').click();
+  }catch(e){
+    showToast(e.message);
+  }finally{
+    btn.disabled = false;
+    btn.textContent = "Generar factura y link de pago";
+  }
+}
+
+checkStatus();
+if(token && user){ enterApp(); }
+</script>
+</body>
+</html>

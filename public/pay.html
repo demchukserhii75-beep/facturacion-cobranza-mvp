@@ -1,0 +1,88 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Pagar factura</title>
+<style>
+  :root{--bg:#eef1f6; --ink:#0f172a; --sub:#64748b; --card:#ffffff; --line:#e2e8f0; --blue:#2563eb; --green:#16a34a; --green-soft:#ecfdf3;}
+  *{box-sizing:border-box;}
+  body{margin:0; min-height:100vh; display:flex; align-items:center; justify-content:center; background:var(--bg); font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif; padding:20px;}
+  .card{background:var(--card); border-radius:18px; max-width:380px; width:100%; padding:28px 26px; box-shadow:0 10px 30px rgba(15,23,42,0.1); text-align:center;}
+  .icon{width:48px;height:48px; margin:0 auto 14px;}
+  h1{font-size:1.1rem; margin:0 0 4px;}
+  .biz{color:var(--sub); font-size:0.85rem; margin:0 0 18px;}
+  .amount{font-size:2rem; font-weight:800; margin:10px 0 2px;}
+  .concept{color:var(--sub); font-size:0.85rem; margin-bottom:20px;}
+  .row{display:flex; justify-content:space-between; font-size:0.8rem; color:var(--sub); padding:6px 0; border-top:1px dashed var(--line);}
+  .btn{width:100%; background:var(--blue); color:#fff; border:none; border-radius:12px; padding:14px; font-size:0.92rem; font-weight:700; cursor:pointer; margin-top:18px; font-family:inherit;}
+  .btn:disabled{opacity:0.6;}
+  .paid{display:none;}
+  .paid.show{display:block;}
+  .form{display:block;}
+  .form.hidden{display:none;}
+  .checkicon{width:56px;height:56px; margin:0 auto 12px;}
+</style>
+</head>
+<body>
+<div class="card" id="card">Cargando...</div>
+
+<script>
+const token = location.pathname.split("/pay/")[1];
+
+async function load(){
+  const res = await fetch("/api/pay/" + token);
+  const card = document.getElementById("card");
+  if(!res.ok){
+    card.innerHTML = "<p>Este link de pago no existe o ya vencio.</p>";
+    return;
+  }
+  const { invoice } = await res.json();
+  render(invoice);
+}
+
+function money(n){ return "$" + Number(n).toLocaleString("es-MX", {minimumFractionDigits:2, maximumFractionDigits:2}); }
+
+function render(invoice){
+  const card = document.getElementById("card");
+  if(invoice.status === "pagada"){
+    card.innerHTML = `
+      <svg class="checkicon" viewBox="0 0 56 56" fill="none"><circle cx="28" cy="28" r="27" fill="#ecfdf3" stroke="#16a34a" stroke-width="2"/><path d="M18 29l7 7 13-15" stroke="#16a34a" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></svg>
+      <h1>Pago confirmado</h1>
+      <p class="biz">${invoice.client_name}</p>
+      <div class="amount">${money(invoice.total)}</div>
+      <p class="concept">${invoice.concept}</p>
+    `;
+    return;
+  }
+
+  card.innerHTML = `
+    <svg class="icon" viewBox="0 0 40 40" fill="none"><rect width="40" height="40" rx="11" fill="#2563eb"/><path d="M13 11h14a1 1 0 0 1 1 1v17l-3-2-3 2-3-2-3 2-3-2-1 0-1-2V12a1 1 0 0 1 1-1z" fill="#fff" opacity="0.95"/></svg>
+    <h1>Solicitud de pago</h1>
+    <p class="biz">Te llega esta factura de tu proveedor</p>
+    <div class="amount">${money(invoice.total)}</div>
+    <p class="concept">${invoice.concept}</p>
+    <div class="row"><span>Subtotal</span><span>${money(invoice.subtotal)}</span></div>
+    <div class="row"><span>IVA (16%)</span><span>${money(invoice.iva)}</span></div>
+    <button class="btn" id="payBtn">Pagar ${money(invoice.total)}</button>
+  `;
+  document.getElementById("payBtn").addEventListener("click", pay);
+}
+
+async function pay(){
+  const btn = document.getElementById("payBtn");
+  btn.disabled = true;
+  btn.textContent = "Procesando...";
+  const res = await fetch("/api/webhooks/payment-confirmed", {
+    method: "POST",
+    headers: {"Content-Type":"application/json"},
+    body: JSON.stringify({ token })
+  });
+  const { invoice } = await res.json();
+  render(invoice);
+}
+
+load();
+</script>
+</body>
+</html>
