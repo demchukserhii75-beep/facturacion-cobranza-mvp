@@ -1,5 +1,5 @@
 const express = require("express");
-const db = require("../db");
+const { db } = require("../db");
 const { hashPassword, verifyPassword, signToken } = require("../auth");
 
 const router = express.Router();
@@ -10,16 +10,17 @@ router.post("/register", async (req, res) => {
     return res.status(400).json({ error: "Falta nombre del negocio, email o contrasena" });
   }
 
-  const existing = db.prepare("SELECT id FROM users WHERE email = ?").get(email);
-  if (existing) {
+  const existing = await db.execute({ sql: "SELECT id FROM users WHERE email = ?", args: [email] });
+  if (existing.rows.length > 0) {
     return res.status(409).json({ error: "Ya existe una cuenta con ese email" });
   }
 
   const password_hash = await hashPassword(password);
   const created_at = new Date().toISOString();
-  const info = db
-    .prepare("INSERT INTO users (business_name, email, password_hash, created_at) VALUES (?, ?, ?, ?)")
-    .run(business_name, email, password_hash, created_at);
+  const info = await db.execute({
+    sql: "INSERT INTO users (business_name, email, password_hash, created_at) VALUES (?, ?, ?, ?)",
+    args: [business_name, email, password_hash, created_at],
+  });
 
   const user = { id: Number(info.lastInsertRowid), email, business_name };
   res.status(201).json({ token: signToken(user), user });
@@ -31,7 +32,8 @@ router.post("/login", async (req, res) => {
     return res.status(400).json({ error: "Falta email o contrasena" });
   }
 
-  const user = db.prepare("SELECT * FROM users WHERE email = ?").get(email);
+  const result = await db.execute({ sql: "SELECT * FROM users WHERE email = ?", args: [email] });
+  const user = result.rows[0];
   if (!user) {
     return res.status(401).json({ error: "Email o contrasena incorrectos" });
   }

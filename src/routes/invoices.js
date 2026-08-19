@@ -1,5 +1,5 @@
 const express = require("express");
-const db = require("../db");
+const { db } = require("../db");
 const { requireAuth } = require("../auth");
 const facturama = require("../facturama");
 const { createPaymentLink } = require("../payments");
@@ -8,11 +8,12 @@ const router = express.Router();
 
 router.use(requireAuth);
 
-router.get("/", (req, res) => {
-  const rows = db
-    .prepare("SELECT * FROM invoices WHERE user_id = ? ORDER BY id DESC")
-    .all(req.user.sub);
-  res.json({ invoices: rows });
+router.get("/", async (req, res) => {
+  const result = await db.execute({
+    sql: "SELECT * FROM invoices WHERE user_id = ? ORDER BY id DESC",
+    args: [req.user.sub],
+  });
+  res.json({ invoices: result.rows });
 });
 
 router.post("/", async (req, res) => {
@@ -38,15 +39,13 @@ router.post("/", async (req, res) => {
 
   const publicBaseUrl = `${req.protocol}://${req.get("host")}`;
 
-  const info = db
-    .prepare(
-      `INSERT INTO invoices
+  const info = await db.execute({
+    sql: `INSERT INTO invoices
         (user_id, client_name, client_rfc, concept, subtotal, iva, total,
          facturama_id, facturama_uuid, folio, pdf_url, xml_url, facturama_status,
          status, created_at)
-       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'pendiente', ?)`
-    )
-    .run(
+       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'pendiente', ?)`,
+    args: [
       req.user.sub,
       client_name,
       client_rfc || null,
@@ -60,21 +59,20 @@ router.post("/", async (req, res) => {
       cfdi.pdf_url,
       cfdi.xml_url,
       cfdi.status,
-      created_at
-    );
+      created_at,
+    ],
+  });
 
   const invoiceId = Number(info.lastInsertRowid);
   const link = await createPaymentLink({ invoiceId, publicBaseUrl });
 
-  db.prepare("UPDATE invoices SET pay_token = ?, payment_link = ?, payment_provider = ? WHERE id = ?").run(
-    link.token,
-    link.url,
-    link.provider,
-    invoiceId
-  );
+  await db.execute({
+    sql: "UPDATE invoices SET pay_token = ?, payment_link = ?, payment_provider = ? WHERE id = ?",
+    args: [link.token, link.url, link.provider, invoiceId],
+  });
 
-  const invoice = db.prepare("SELECT * FROM invoices WHERE id = ?").get(invoiceId);
-  res.status(201).json({ invoice, facturama_message: cfdi.message });
+  const updated = await db.execute({ sql: "SELECT * FROM invoices WHERE id = ?", args: [invoiceId] });
+  res.status(201).json({ invoice: updated.rows[0], facturama_message: cfdi.message });
 });
 
 module.exports = router;
